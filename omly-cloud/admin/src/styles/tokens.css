@@ -1,0 +1,60 @@
+/* ============================================================
+   OMLY / OmlyDesk — design tokens
+   Warm, restrained accounting-firm identity. Arabic-first, RTL.
+   ============================================================ */
+:root {
+  /* --- Surfaces --- */
+  --bg: #FBF7F4;          /* linen app background */
+  --card: #FFFFFF;        /* card / panel surface */
+  --card-sunken: #FCFAF8; /* subtle sunken panel (table head, insets) */
+
+  /* --- Text --- */
+  --text: #2B2420;        /* espresso — primary headings */
+  --ink: #3A332E;         /* ink — body */
+  --muted: #6B625B;       /* muted — secondary / labels */
+  --faint: #9A9088;       /* faint — captions, placeholders */
+
+  /* --- Brand accent --- */
+  --accent: #9A7455;      /* bronze */
+  --accent-hover: #70553F;/* walnut */
+  --accent-soft: #F3EAE2; /* bronze tint fill */
+  --accent-ring: rgba(154, 116, 85, 0.28);
+
+  /* --- Lines --- */
+  --hairline: #EFE4DB;    /* hairline borders */
+  --hairline-strong: #E4D5C8;
+
+  /* --- Status --- */
+  --success: #3F7A58;
+  --success-soft: #E7F0EA;
+  --danger: #B5503C;      /* terracotta */
+  --danger-soft: #F7E7E2;
+  --warn: #B98A3C;
+  --warn-soft: #F6EEDD;
+  --info: #5A6E82;
+  --info-soft: #E8EDF2;
+
+  /* --- Typography --- */
+  --font-ar: 'Tajawal', system-ui, sans-serif;
+  --font-head: 'Alata', 'Tajawal', sans-serif;
+  --font-num: 'Jost', 'Tajawal', sans-serif;
+
+  --fs-body: 13px;
+  --fs-sm: 12px;
+  --fs-xs: 11px;
+  --fs-title: 15px;
+  --fs-title-lg: 18px;
+  --fs-display: 22px;
+
+  /* --- Radius & shadow --- */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-card: 0 1px 2px rgba(43, 36, 32, 0.04), 0 4px 16px rgba(43, 36, 32, 0.04);
+  --shadow-pop: 0 8px 28px rgba(43, 36, 32, 0.12);
+
+  /* --- Layout --- */
+  --sidebar-w: 248px;
+  --topbar-h: 60px;
+  --gap: 16px;
+}

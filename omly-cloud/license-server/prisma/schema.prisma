@@ -1,0 +1,153 @@
+// OmlyDesk License / Activation / Accounts server — Prisma schema
+// PostgreSQL (Supabase-compatible). Enums are mapped to Postgres enums.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ----------------------------- Enums -----------------------------
+
+enum UserType {
+  client
+  public
+}
+
+enum UserStatus {
+  pending
+  active
+  suspended
+}
+
+enum AdminRole {
+  super
+  staff
+}
+
+enum PlanPeriod {
+  month
+  year
+}
+
+enum LicenseStatus {
+  active
+  expired
+  suspended
+}
+
+enum DeviceStatus {
+  online
+  offline
+  pending
+  blocked
+}
+
+// ----------------------------- Models -----------------------------
+
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  type         UserType   @default(public)
+  status       UserStatus @default(pending)
+  planId       String?    @map("plan_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  plan     Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  licenses License[]
+  devices  Device[]
+
+  @@index([planId])
+  @@map("users")
+}
+
+model Admin {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         AdminRole @default(staff)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@map("admins")
+}
+
+model Plan {
+  id          String      @id @default(uuid())
+  key         String      @unique
+  name        String
+  deviceLimit Int         @map("device_limit")
+  dailyMinutes Int?       @map("daily_minutes")
+  priceAed    Decimal?    @map("price_aed") @db.Decimal(10, 2)
+  period      PlanPeriod?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  users    User[]
+  licenses License[]
+
+  @@map("plans")
+}
+
+model License {
+  id          String        @id @default(uuid())
+  code        String        @unique
+  userId      String?       @map("user_id")
+  planId      String        @map("plan_id")
+  deviceLimit Int           @map("device_limit")
+  status      LicenseStatus @default(active)
+  expiresAt   DateTime?     @map("expires_at")
+  createdBy   String        @map("created_by")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  plan    Plan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  devices Device[]
+
+  @@index([userId])
+  @@index([planId])
+  @@map("licenses")
+}
+
+model Device {
+  id            String       @id @default(uuid())
+  deviceUid     String       @unique @map("device_uid")
+  name          String
+  os            String
+  ip            String?
+  ownerUserId   String?      @map("owner_user_id")
+  licenseId     String?      @map("license_id")
+  lastSeen      DateTime?    @map("last_seen")
+  status        DeviceStatus @default(pending)
+  blockedReason String?      @map("blocked_reason")
+  blockedBy     String?      @map("blocked_by")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  owner    User?     @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  license  License?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  sessions Session[]
+
+  @@index([ownerUserId])
+  @@index([licenseId])
+  @@map("devices")
+}
+
+model Session {
+  id        String    @id @default(uuid())
+  deviceId  String    @map("device_id")
+  startedAt DateTime  @default(now()) @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+  minutes   Int       @default(0)
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId])
+  @@index([startedAt])
+  @@map("sessions")
+}
