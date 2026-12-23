@@ -1,0 +1,22 @@
+# OmlyDesk full installer build.
+# Wraps the upstream reusable flutter-build workflow (which bakes OMLY's
+# self-hosted server via the env added to flutter-build.yml) and uploads the
+# installable artifacts. Triggered by touching this file or manual dispatch so
+# ordinary code pushes don't kick off the (heavy) multi-platform build.
+name: OmlyDesk Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/client-branding
+    paths:
+      - ".github/workflows/omlydesk-installer.yml"
+
+jobs:
+  build-installers:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "omlydesk-build"
