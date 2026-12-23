@@ -1,0 +1,173 @@
+# OmlyDesk branded build.
+#
+# Minimal, dry-run-friendly CI for the OmlyDesk fork. It builds the RustDesk
+# Rust core (the `librustdesk` library + default binary) for Linux and Windows,
+# baking the OmlyDesk server/key configuration at COMPILE TIME from repository
+# secrets.
+#
+# Why only the Rust core and not the full Flutter desktop bundle:
+#   The upstream Flutter packaging pipeline lives in `.github/workflows/
+#   flutter-build.yml` (3000+ lines: Flutter SDK, sciter, portable packer,
+#   code signing, per-arch matrices). Reproducing it is out of scope for a
+#   first branded build. This workflow proves that the branding + the
+#   compile-time server config compile cleanly on both OSes. Full branded
+#   packaging should later `workflow_call` into flutter-build.yml with the same
+#   env vars exported below (see BRANDING.md).
+#
+# Server config is baked by RustDesk's standard `option_env!` mechanism inside
+# the `libs/hbb_common` submodule (config.rs). We only set the env vars here;
+# no source is hardcoded. All three may be EMPTY for a first dry build — the
+# binary then falls back to upstream defaults and still compiles.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   OMLYDESK_RENDEZVOUS_SERVER  -> baked as RENDEZVOUS_SERVER (ID/relay host)
+#   OMLYDESK_RS_PUB_KEY         -> baked as RS_PUB_KEY (server public key)
+#   OMLYDESK_API_SERVER         -> baked as API_SERVER (web API base URL)
+# Each is optional; if a secret is unset it is passed as an empty string.
+
+name: OmlyDesk Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/client-branding
+    paths:
+      - ".github/workflows/omlydesk-build.yml"
+      - "src/**"
+      - "libs/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+
+env:
+  VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+  # Keep in lockstep with ci.yml / flutter-build.yml.
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  RUST_VERSION: "1.75"
+
+jobs:
+  build-linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
+
+      - name: Export GitHub Actions cache environment variables
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # recursive is REQUIRED: the compile-time server config lives in the
+          # libs/hbb_common submodule.
+          submodules: recursive
+
+      - name: Install prerequisites
+        shell: bash
+        run: |
+          sudo apt-get -y update
+          sudo apt-get install -y \
+            clang cmake curl gcc git g++ \
+            libasound2-dev libunwind-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgtk-3-dev libpulse-dev libva-dev libvdpau-dev \
+            libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxdo-dev libxfixes-dev nasm wget
+
+      - name: Setup vcpkg with GitHub Actions binary cache
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: /opt/artifacts/vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+
+      - name: Install vcpkg dependencies
+        shell: bash
+        run: $VCPKG_ROOT/vcpkg install --x-install-root="$VCPKG_ROOT/installed"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+
+      - name: Build OmlyDesk core (branded server config baked at compile time)
+        shell: bash
+        env:
+          # RustDesk reads these via option_env! in libs/hbb_common/src/config.rs.
+          # Empty is allowed (dry build) -> falls back to upstream defaults.
+          RENDEZVOUS_SERVER: ${{ secrets.OMLYDESK_RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.OMLYDESK_RS_PUB_KEY }}
+          API_SERVER: ${{ secrets.OMLYDESK_API_SERVER }}
+        run: cargo build --locked --release
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
+        with:
+          name: omlydesk-linux-x86_64
+          path: target/release/rustdesk
+          if-no-files-found: warn
+
+  build-windows:
+    name: Windows (x86_64)
+    runs-on: windows-2022
+    steps:
+      - name: Export GitHub Actions cache environment variables
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Setup vcpkg with GitHub Actions binary cache
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotUpdateVcpkg: false
+
+      - name: Install vcpkg dependencies
+        shell: bash
+        run: $VCPKG_ROOT/vcpkg install --x-install-root="$VCPKG_ROOT/installed"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+
+      - name: Build OmlyDesk core (branded server config baked at compile time)
+        shell: bash
+        env:
+          RENDEZVOUS_SERVER: ${{ secrets.OMLYDESK_RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.OMLYDESK_RS_PUB_KEY }}
+          API_SERVER: ${{ secrets.OMLYDESK_API_SERVER }}
+        run: cargo build --locked --release
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
+        with:
+          name: omlydesk-windows-x86_64
+          path: target/release/rustdesk.exe
+          if-no-files-found: warn
