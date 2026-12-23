@@ -28,6 +28,12 @@ env:
   SCITER_ARMV7_CMAKE_VERSION: "3.29.7"
   SCITER_NASM_DEBVERSION: "2.15.05-1"
   LLVM_VERSION: "15.0.6"
+  # OmlyDesk: bake the self-hosted server into every build. These are PUBLIC values
+  # (the rendezvous host and the client public key are distributed with every client,
+  # not secrets). Read at compile time via option_env! in libs/hbb_common/src/config.rs.
+  RENDEZVOUS_SERVER: "id.omly.finance"
+  RS_PUB_KEY: "SCcJefmYyWcgEhWBhWgpFl9J6QGePssVnxnj8TFk0+I="
+  API_SERVER: "https://api.omly.finance"
   # The builds below hold pub packages to flutter/pubspec.lock (`flutter pub get --enforce-lockfile`),
   # the 3.44 ones through .github/patches/flutter_3.44_pubspec.lock.diff. A Flutter release whose SDK
   # pins other package versions fails that check until the lock or the diff is regenerated with it.
