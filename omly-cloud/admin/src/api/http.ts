@@ -49,7 +49,26 @@ export const httpApi: AdminApi = {
     return { token: res.token, user: { id: res.admin.id, name: res.admin.name, email: res.admin.email, role } };
   },
 
-  getStats: () => request<Stats>('/admin/stats'),
+  getStats: async (): Promise<Stats> => {
+    const s = await request<{
+      users: { total: number; active: number; pending: number; suspended: number };
+      licenses: { total: number; active: number };
+      devices: { total: number; online: number; blocked: number };
+      sessions: { startedToday: number };
+    }>('/admin/stats');
+    return {
+      totalUsers: s.users.total,
+      activeUsers: s.users.active,
+      onlineDevices: s.devices.online,
+      totalDevices: s.devices.total,
+      blockedDevices: s.devices.blocked,
+      activeLicenses: s.licenses.active,
+      unusedLicenses: Math.max(0, s.licenses.total - s.licenses.active),
+      monthlyRevenue: 0,
+      connectionsTrend: [],
+      recentActivity: [],
+    };
+  },
 
   getUsers: () => request<ListResult<User>>('/admin/users'),
   activateUser: (id) => post<User>(`/admin/users/${id}/activate`),

@@ -5,6 +5,9 @@ import type { TrendPoint } from '@/api/types';
 
 export function TrendChart({ data }: { data: TrendPoint[] }) {
   const gid = useId().replace(/:/g, '');
+  if (data.length < 2) {
+    return <div className="trend trend-empty">لا توجد بيانات كافية بعد</div>;
+  }
   const w = 560;
   const h = 170;
   const padX = 8;
