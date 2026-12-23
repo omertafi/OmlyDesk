@@ -5,7 +5,7 @@ import type { AdminApi } from './contract';
 import {
   ApiError,
   type CreateLicenseRequest, type Device, type License, type ListResult,
-  type LoginRequest, type LoginResponse, type Plan, type Stats,
+  type AuthUser, type LoginRequest, type LoginResponse, type Plan, type Stats,
   type UpsertPlanRequest, type User,
 } from './types';
 
@@ -40,7 +40,14 @@ const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
 
 export const httpApi: AdminApi = {
-  login: (body: LoginRequest) => post<LoginResponse>('/auth/login', body),
+  login: async (body: LoginRequest): Promise<LoginResponse> => {
+    const res = await post<{ admin: { id: string; name: string; email: string; role: string }; token: string }>(
+      '/auth/admin/login',
+      body,
+    );
+    const role: AuthUser['role'] = res.admin.role === 'super' ? 'super_admin' : 'admin';
+    return { token: res.token, user: { id: res.admin.id, name: res.admin.name, email: res.admin.email, role } };
+  },
 
   getStats: () => request<Stats>('/admin/stats'),
 
