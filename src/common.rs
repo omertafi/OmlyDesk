@@ -2516,6 +2516,8 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    // OmlyDesk defaults first, so a real custom.txt (loaded below) can still override.
+    apply_omlydesk_quality_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2535,6 +2537,26 @@ pub fn load_custom_client() {
         };
         read_custom_client(&data.trim());
     }
+}
+
+/// OmlyDesk: bake crisp-quality + hardware-codec-friendly DEFAULTS for new clients.
+///
+/// These go into `DEFAULT_DISPLAY_SETTINGS`, the lowest/overridable layer of the
+/// option-resolution chain (OVERWRITE > user `_default` options > DEFAULT > hard-coded),
+/// so a fresh client is crisp out of the box while any later user choice still wins.
+/// `or_insert` leaves a value already set by a signed custom.txt untouched.
+fn apply_omlydesk_quality_defaults() {
+    use base::config::keys::{OPTION_CODEC_PREFERENCE, OPTION_I444, OPTION_IMAGE_QUALITY};
+
+    let mut d = config::DEFAULT_DISPLAY_SETTINGS.write().unwrap();
+    d.entry(OPTION_IMAGE_QUALITY.to_owned())
+        .or_insert_with(|| "best".to_owned());
+    // Full 4:4:4 chroma: harmless on H264/H265 (ignored), crisper on AV1/VP9.
+    d.entry(OPTION_I444.to_owned())
+        .or_insert_with(|| "Y".to_owned());
+    // `auto` already prefers hardware H265/H264/AV1 and degrades safely.
+    d.entry(OPTION_CODEC_PREFERENCE.to_owned())
+        .or_insert_with(|| "auto".to_owned());
 }
 
 fn read_custom_client_advanced_settings(
