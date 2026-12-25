@@ -186,3 +186,5 @@ jobs:
             ./flutter/build/windows/x64/runner/Release
 
 # trigger: licensing-integrated build 20261225-1055
+
+# trigger: final build with all refinements 20261225-1227
