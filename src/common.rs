@@ -2516,7 +2516,10 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
-    // OmlyDesk defaults first, so a real custom.txt (loaded below) can still override.
+    // OmlyDesk branding + defaults first, so a real custom.txt (loaded below) can
+    // still override. Setting APP_NAME here renames the window title, the URL
+    // scheme (omlydesk://) and the config directory to OmlyDesk.
+    *config::APP_NAME.write().unwrap() = "OmlyDesk".to_owned();
     apply_omlydesk_quality_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {

@@ -173,7 +173,7 @@ jobs:
       - name: List build outputs
         shell: bash
         run: |
-          echo "--- repo root installers ---"; ls -la *.exe 2>/dev/null || true
+          echo "--- repo root installers ---"; ls -la *install*.exe 2>/dev/null || true
           echo "--- Release dir ---"; ls -la ./flutter/build/windows/x64/runner/Release 2>/dev/null || true
 
       - name: Upload OmlyDesk installer
@@ -182,7 +182,7 @@ jobs:
           name: OmlyDesk-windows-x64
           if-no-files-found: warn
           path: |
-            ./rustdesk-*-install.exe
+            ./OmlyDesk-*-install.exe
             ./flutter/build/windows/x64/runner/Release
 
 # trigger: licensing-integrated build 20261225-1055
