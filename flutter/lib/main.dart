@@ -29,6 +29,7 @@ import 'mobile/pages/home_page.dart';
 import 'mobile/pages/server_page.dart';
 import 'mobile/widgets/deploy_dialog.dart';
 import 'models/platform_model.dart';
+import 'omly/license_model.dart';
 
 /// Basic window and launch properties.
 int? kWindowId;
@@ -136,6 +137,8 @@ void runMainApp(bool startService) async {
   checkUpdate();
   // trigger connection status updater
   await bind.mainCheckConnectStatus();
+  // OmlyDesk: register this device + start the license heartbeat (fire & forget)
+  licenseModel.bootstrap();
   if (startService) {
     gFFI.serverModel.startService();
   }

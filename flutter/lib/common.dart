@@ -40,6 +40,7 @@ import 'desktop/pages/view_camera_page.dart' as desktop_view_camera;
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
+import 'omly/license_model.dart';
 
 import 'package:flutter_hbb/native/win32.dart'
     if (dart.library.html) 'package:flutter_hbb/web/win32.dart';
@@ -2619,6 +2620,24 @@ connect(BuildContext context, String id,
     bool? isSharedPassword,
     String loginMethod = ''}) async {
   if (id == '') return;
+  // --- OmlyDesk license gate: activation (unlimited) OR daily-quota session ---
+  final omlyGate = await licenseModel.ensureCanConnect();
+  if (!omlyGate.allowed) {
+    String msg;
+    switch (omlyGate.blockCode) {
+      case 'daily_quota_exceeded':
+        msg =
+            'OmlyDesk: انتهى الحد اليومي المجاني (٦٠ دقيقة). فعّل باقة للاستخدام بلا حدود أو حاول غدًا.';
+        break;
+      case 'device_blocked':
+        msg = 'OmlyDesk: هذا الجهاز محظور. ${omlyGate.message}';
+        break;
+      default:
+        msg = 'OmlyDesk: تعذّر بدء الاتصال الآن. ${omlyGate.message}';
+    }
+    showToast(msg, timeout: const Duration(seconds: 5));
+    return;
+  }
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {
