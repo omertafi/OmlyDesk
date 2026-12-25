@@ -184,3 +184,5 @@ jobs:
           path: |
             ./rustdesk-*-install.exe
             ./flutter/build/windows/x64/runner/Release
+
+# trigger: licensing-integrated build 20261225-1055
