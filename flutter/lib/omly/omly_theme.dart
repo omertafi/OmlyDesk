@@ -89,7 +89,7 @@ ThemeData buildOmlyTheme({bool arabic = false}) {
         fontWeight: FontWeight.w400,
       ),
     ),
-    cardTheme: CardThemeData(
+    cardTheme: CardTheme(
       color: OmlyColors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -146,7 +146,7 @@ ThemeData buildOmlyTheme({bool arabic = false}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: OmlyColors.walnut),
     ),
-    tabBarTheme: const TabBarThemeData(
+    tabBarTheme: const TabBarTheme(
       labelColor: OmlyColors.espresso,
       unselectedLabelColor: OmlyColors.muted,
       indicatorColor: OmlyColors.bronze,
