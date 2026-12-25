@@ -82,6 +82,11 @@ class LicenseModel {
   PlanSummary? get plan => _plan;
   QuotaInfo? get quota => _quota;
 
+  // ---- accessors for the activation UI ----
+  Future<LicenseApi> uiApi() => _ensureApi();
+  Future<String> deviceUidPublic() => _uid();
+  String osStringPublic() => _osString();
+
   // ---- lifecycle ----
 
   Future<LicenseApi> _ensureApi() async {

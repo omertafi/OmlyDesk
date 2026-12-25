@@ -41,6 +41,7 @@ import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
 import 'omly/license_model.dart';
+import 'omly/activation_screen.dart';
 
 import 'package:flutter_hbb/native/win32.dart'
     if (dart.library.html) 'package:flutter_hbb/web/win32.dart';
@@ -2628,7 +2629,12 @@ connect(BuildContext context, String id,
       case 'daily_quota_exceeded':
         msg =
             'OmlyDesk: انتهى الحد اليومي المجاني (٦٠ دقيقة). فعّل باقة للاستخدام بلا حدود أو حاول غدًا.';
-        break;
+        showToast(msg, timeout: const Duration(seconds: 5));
+        // Offer the activation screen so the user can enter a plan code.
+        try {
+          await showOmlyActivation(context);
+        } catch (_) {}
+        return;
       case 'device_blocked':
         msg = 'OmlyDesk: هذا الجهاز محظور. ${omlyGate.message}';
         break;
