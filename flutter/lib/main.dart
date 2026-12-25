@@ -142,6 +142,14 @@ void runMainApp(bool startService) async {
   licenseModel.bootstrap();
   // OmlyDesk: enforce device policies (permanent unattended password)
   applyOmlyDeskPolicies();
+  // OmlyDesk: notify when the daily free quota ends mid-session (the server
+  // stops the session; this tells the user why their connection dropped).
+  licenseModel.onForceDisconnect = () async {
+    showToast(
+      'OmlyDesk: انتهى الحد اليومي المجاني (٦٠ دقيقة) — تم إنهاء الجلسة. فعّل باقة للاستمرار.',
+      timeout: const Duration(seconds: 6),
+    );
+  };
   if (startService) {
     gFFI.serverModel.startService();
   }

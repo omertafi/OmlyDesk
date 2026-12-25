@@ -1318,8 +1318,10 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           ];
           bool tmpEnabled = model.verificationMethod != kUsePermanentPassword;
           bool permEnabled = model.verificationMethod != kUseTemporaryPassword;
-          String currentValue =
-              passwordValues[passwordKeys.indexOf(model.verificationMethod)];
+          // OmlyDesk policy forces the permanent password, so verificationMethod
+          // may not be in this list during a race; guard the lookup.
+          final int _curIdx = passwordKeys.indexOf(model.verificationMethod);
+          String currentValue = passwordValues[_curIdx < 0 ? 1 : _curIdx];
           List<Widget> radios = passwordValues
               .map((value) => _Radio<String>(
                     context,
@@ -1436,25 +1438,13 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               initialKey: modeInitialKey,
               onChanged: (key) => model.setApproveMode(key),
             ).marginOnly(left: _kContentHMargin),
-            if (usePassword) radios[0],
-            if (usePassword)
-              _SubLabeledWidget(
-                  context,
-                  'One-time password length',
-                  Row(
-                    children: [
-                      ...lengthRadios,
-                    ],
-                  ),
-                  enabled: tmpEnabled && !locked),
-            if (usePassword) numericOneTimePassword,
+            // OmlyDesk: only the permanent (unattended) password is shown.
+            // The one-time / both choices, one-time length and numeric OTP are
+            // hidden so the device is always reachable without manual approval.
             if (usePassword) radios[1],
             if (usePassword && !isChangePermanentPasswordDisabled())
               _SubButton('Set permanent password', setPasswordDialog,
                   permEnabled && !locked),
-            // if (usePassword)
-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
-            if (usePassword) radios[2],
           ]);
         })));
   }
